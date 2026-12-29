@@ -32,7 +32,7 @@
   });
 
   const SELECT_COLUMNS = [
-    'id', 'kind', 'spot_id', 'point_id', 'city', 'district', 'place_name', 'season',
+    'id', 'user_id', 'status', 'kind', 'spot_id', 'point_id', 'city', 'district', 'place_name', 'season',
     'time_of_day', 'weather', 'weather_note', 'memo', 'nickname',
     'photo_path', 'taken_at', 'created_at', 'approx_lat', 'approx_lng', 'location_verified'
   ].join(',');
@@ -55,6 +55,10 @@
   let activeTab = 'pending';
   let pendingTabButton = null;
   let approvedTabButton = null;
+  let reportsTabButton = null;
+  let bannedIds = new Set();
+  const REASON_NAMES = Object.freeze({ face: '얼굴 노출', sexual: '음란·선정', violence: '폭력·잔인', hate: '욕설·혐오·괴롭힘', copyright: '남의 사진', wrong_place: '다른 장소', spam: '광고·도배', other: '기타' });
+  const TAB_NAMES = Object.freeze({ pending: '승인 대기', approved: '승인됨', reports: '신고된 사진' });
   let authReady = false;
   const deleteConfirmTimers = new Map();
 
@@ -133,7 +137,12 @@
     approvedTabButton.setAttribute('role', 'tab');
     approvedTabButton.addEventListener('click', () => switchQueueTab('approved'));
 
-    tabs.append(pendingTabButton, approvedTabButton);
+    reportsTabButton = makeElement('button', 'admin-queue-tab', '신고');
+    reportsTabButton.type = 'button';
+    reportsTabButton.setAttribute('role', 'tab');
+    reportsTabButton.addEventListener('click', () => switchQueueTab('reports'));
+
+    tabs.append(pendingTabButton, approvedTabButton, reportsTabButton);
     const toolbar = pendingCount.closest('.queue-toolbar');
     if (toolbar && toolbar.parentNode) {
       toolbar.parentNode.insertBefore(tabs, toolbar);
@@ -149,6 +158,8 @@
     approvedTabButton.classList.toggle('is-active', activeTab === 'approved');
     pendingTabButton.setAttribute('aria-selected', String(activeTab === 'pending'));
     approvedTabButton.setAttribute('aria-selected', String(activeTab === 'approved'));
+    reportsTabButton.classList.toggle('is-active', activeTab === 'reports');
+    reportsTabButton.setAttribute('aria-selected', String(activeTab === 'reports'));
   }
 
   function switchQueueTab(tab) {
@@ -189,13 +200,11 @@
   }
 
   function renderPending() {
-    pendingCount.textContent = `${activeTab === 'pending' ? '승인 대기' : '승인됨'} ${pendingRows.length}장`;
+    pendingCount.textContent = `${TAB_NAMES[activeTab]} ${pendingRows.length}장`;
     pendingList.replaceChildren();
 
     if (!pendingRows.length) {
-      const emptyText = activeTab === 'pending'
-        ? '승인 대기 중인 사진이 없어요'
-        : '승인된 사진이 없어요';
+      const emptyText = { pending: '승인 대기 중인 사진이 없어요', approved: '승인된 사진이 없어요', reports: '처리할 신고가 없어요' }[activeTab];
       pendingList.appendChild(makeElement('p', 'empty-state', emptyText));
       return;
     }
@@ -254,8 +263,23 @@
     content.appendChild(makeElement('p', 'photo-byline', `${nickname} · ${formatDate(row.taken_at, false)}`));
     content.appendChild(makeElement('p', 'photo-uploaded-at', `올린 시각 · ${formatDate(row.created_at, true)}`));
 
+    (row.reports || []).forEach(report => content.appendChild(makeElement('p', 'photo-memo',
+      `신고(${report.target === 'user' ? '사용자' : '사진'}) · ${REASON_NAMES[report.reason] || report.reason}${report.detail ? ` · ${report.detail}` : ''} · ${formatDate(report.created_at, true)}`)));
+
     const actions = makeElement('div', `card-actions${activeTab === 'approved' ? ' is-single-action' : ''}`);
     let approveButton = null;
+    if (activeTab === 'reports') {
+      const keepButton = makeElement('button', 'button button-secondary', '문제없음');
+      keepButton.type = 'button';
+      keepButton.addEventListener('click', () => closeReports(row));
+      actions.appendChild(keepButton);
+      if (row.user_id) {
+        const banButton = makeElement('button', 'button button-secondary', bannedIds.has(row.user_id) ? '올리기 막기 풀기' : '이 사용자 올리기 막기');
+        banButton.type = 'button';
+        banButton.addEventListener('click', () => toggleBan(row, banButton));
+        actions.appendChild(banButton);
+      }
+    }
     if (activeTab === 'pending') {
       approveButton = makeElement('button', 'button button-primary', '승인');
       approveButton.type = 'button';
@@ -277,6 +301,54 @@
     return card;
   }
 
+  async function closeReports(row) {
+    setCardBusy(row.id, true);
+    const { data, error } = await client.from('season_reports').update({ status: 'closed' }).eq('photo_id', row.id).eq('status', 'open').select('id');
+    if (error || !data || !data.length) {
+      setCardBusy(row.id, false);
+      showMessage(adminMessage, '신고를 처리하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+      return;
+    }
+    pendingRows = pendingRows.filter(item => item.id !== row.id);
+    renderPending();
+    showMessage(adminMessage, '문제없음으로 처리했어요', 'success');
+  }
+
+  async function toggleBan(row, button) {
+    const banned = bannedIds.has(row.user_id);
+    button.disabled = true;
+    const query = banned
+      ? client.from('season_bans').delete().eq('user_id', row.user_id)
+      : client.from('season_bans').insert({ user_id: row.user_id });
+    const { error } = await query;
+    if (error) {
+      button.disabled = false;
+      showMessage(adminMessage, '처리하지 못했어요. 잠시 후 다시 시도해 주세요.', 'error');
+      return;
+    }
+    if (banned) bannedIds.delete(row.user_id); else bannedIds.add(row.user_id);
+    renderPending();
+    showMessage(adminMessage, banned ? '이제 이 사용자가 다시 올릴 수 있어요' : '이 사용자의 사진 올리기를 막았어요', 'success');
+  }
+
+  async function fetchReportedPhotos() {
+    const [reports, bans] = await Promise.all([
+      client.from('season_reports')
+        .select(`id, target, reason, detail, created_at, photo:season_photos(${SELECT_COLUMNS})`)
+        .eq('status', 'open').order('created_at', { ascending: true }),
+      client.from('season_bans').select('user_id')
+    ]);
+    if (reports.error || bans.error) throw reports.error || bans.error;
+    bannedIds = new Set((bans.data || []).map(item => item.user_id));
+    const rows = new Map();
+    (reports.data || []).forEach(({ photo, ...report }) => {
+      if (!photo) return;
+      if (!rows.has(photo.id)) rows.set(photo.id, { ...photo, reports: [] });
+      rows.get(photo.id).reports.push(report);
+    });
+    return { data: Array.from(rows.values()), error: null };
+  }
+
   async function loadCurrentQueue() {
     if (!client) return;
     refreshButton.disabled = true;
@@ -284,13 +356,19 @@
     pendingList.replaceChildren(makeElement('p', 'empty-state', '불러오는 중…'));
 
     try {
-      let query = client
-        .from('season_photos')
-        .select(SELECT_COLUMNS)
-        .eq('status', activeTab)
-        .order('created_at', { ascending: activeTab === 'pending' });
-      if (activeTab === 'approved') query = query.limit(50);
+      const tab = activeTab;
+      let query;
+      if (tab === 'reports') query = fetchReportedPhotos();
+      else {
+        query = client
+          .from('season_photos')
+          .select(SELECT_COLUMNS)
+          .eq('status', tab)
+          .order('created_at', { ascending: tab === 'pending' });
+        if (tab === 'approved') query = query.limit(50);
+      }
       const { data, error } = await query;
+      if (tab !== activeTab) return;
 
       if (error) throw error;
       resetDeleteConfirmations();
@@ -298,9 +376,9 @@
       renderPending();
     } catch (_error) {
       pendingRows = [];
-      pendingCount.textContent = activeTab === 'pending' ? '승인 대기' : '승인됨';
+      pendingCount.textContent = TAB_NAMES[activeTab];
       pendingList.replaceChildren();
-      const listName = activeTab === 'pending' ? '승인 대기 목록' : '승인된 사진 목록';
+      const listName = { pending: '승인 대기 목록', approved: '승인된 사진 목록', reports: '신고 목록' }[activeTab];
       showMessage(adminMessage, `${listName}을 불러오지 못했어요. 다시 새로고침해 주세요.`, 'error');
     } finally {
       refreshButton.disabled = false;

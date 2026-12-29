@@ -93,7 +93,8 @@ div.me-body
   nav.me-menu > .me-menu-item (span.ui-icon-slot + span + span.me-menu-hint)
 ```
 
-## 보관함 `section#saved-screen.me-screen.saved-screen` (준비 중)
+## 보관함 `section#saved-screen.me-screen.saved-screen`
+저장한 명소가 있으면 `#saved-body > .spot-list > button.spot-list-card`, 없으면 아래 모양입니다. 새로 생긴 신고·차단·약관·탈퇴 창의 class는 safety.css에 모았습니다.
 ```
 header.app-topbar.app-topbar-plain + div.me-body > div.me-card > div.me-auth > p.me-auth-hello(+ span.home-auth-login-hint) + a.me-text-button
 ```

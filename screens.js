@@ -110,7 +110,7 @@
       if (spot.address) { const address = document.createElement('span'); address.textContent = spot.address; address.style.fontSize = '12px'; address.style.color = 'var(--text-secondary)'; address.style.display = 'block'; body.appendChild(address); }
       const meta = document.createElement('span'); meta.className = 'spot-list-card-meta';
       if (appState.userCoords && spot.distanceText) { const distance = document.createElement('span'); distance.textContent = spot.distanceText; meta.appendChild(distance); }
-      const count = document.createElement('span'); count.textContent = `사진 ${spotPhotos.length}장`; meta.appendChild(count); body.appendChild(meta);
+      const count = document.createElement('span'); count.textContent = !spotPhotos.length && referencePhoto ? '관광공사 사진' : `사진 ${spotPhotos.length}장`; meta.appendChild(count); body.appendChild(meta);
       const arrow = document.createElement('span'); arrow.className = 'spot-list-card-arrow'; arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '›';
       card.append(thumb, body, arrow); card.addEventListener('click', () => navigate(`#/spot/${encodeURIComponent(spot.id)}`)); list.appendChild(card);
     });
@@ -168,7 +168,7 @@
       else {
         const timeLabel = timeNames[photo.timeOfDay] || '시간 미상'; [timeLabel, labelWeather(photo)].forEach(text => { const tag = document.createElement('span'); tag.className = 'season-photo-tag'; tag.textContent = text; metaTags.appendChild(tag); });
         if (photo.locationVerified === false) { const tag = document.createElement('span'); tag.className = 'season-photo-tag'; tag.textContent = '위치 미확인'; metaTags.appendChild(tag); }
-        memo.textContent = photo.memo || ''; memo.hidden = !photo.memo; credit.textContent = `${photo.nickname || '익명'} · ${formatPhotoDate(photo)}`; referenceNotice.textContent = ''; referenceNotice.hidden = true;
+        memo.textContent = photo.memo || ''; memo.hidden = !photo.memo; credit.textContent = `${photo.nickname || '익명'} · ${formatPhotoDate(photo)}`; if (global.OurSafety && photo.id) credit.append(' ', global.OurSafety.menuButton(photo)); referenceNotice.textContent = ''; referenceNotice.hidden = true;
         const headingValue = photo.heading === null || photo.heading === undefined || photo.heading === '' ? NaN : Number(photo.heading);
         if (Number.isInteger(headingValue) && headingValue >= 0 && headingValue <= 359) {
           const direction = global.PhotoHeading && typeof global.PhotoHeading.label === 'function' ? global.PhotoHeading.label(headingValue) : ['북쪽', '북동쪽', '동쪽', '남동쪽', '남쪽', '남서쪽', '서쪽', '북서쪽'][Math.round(headingValue / 45) % 8];

@@ -23,7 +23,7 @@
 
   const RETURN_KEY = 'our-season-oauth-return';
   function restoreAfterOAuth(event) {
-    if (event !== 'SIGNED_IN') return;
+    if (event !== 'SIGNED_IN' && event !== 'PASSWORD_RECOVERY') return;
     let back = null;
     try { back = global.sessionStorage.getItem(RETURN_KEY); global.sessionStorage.removeItem(RETURN_KEY); } catch (error) { back = null; }
     const params = new URLSearchParams(global.location.search);
@@ -43,7 +43,10 @@
       auth: { storageKey: AUTH_STORAGE_KEY, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' }
     });
     if (client.auth && typeof client.auth.onAuthStateChange === 'function') {
-      client.auth.onAuthStateChange((event, session) => { notifyAuthChange(event, session); restoreAfterOAuth(event); });
+      client.auth.onAuthStateChange((event, session) => {
+        notifyAuthChange(event, session); restoreAfterOAuth(event);
+        if (event === 'PASSWORD_RECOVERY') global.setTimeout(() => global.dispatchEvent(new Event('passwordrecovery')), 0);
+      });
     }
     return client;
   }
@@ -110,6 +113,7 @@
           </div>
           <p class="auth-status" role="status" aria-live="polite" hidden></p>
           <button class="btn-submit-upload auth-submit" type="submit">로그인</button>
+          <button class="auth-forgot" type="button">비밀번호를 잊었어요</button>
         </form>
         <div class="auth-social" aria-label="간편 로그인" hidden>
           <p class="auth-social-label"><span>또는 간편하게</span></p>
@@ -126,6 +130,7 @@
     const confirmInput = authModal.querySelector('#auth-password-confirm');
     const passwordInput = authModal.querySelector('#auth-password');
     const submitButton = authModal.querySelector('.auth-submit');
+    const forgotButton = authModal.querySelector('.auth-forgot');
     let mode = 'login';
 
     function setMode(nextMode) {
@@ -135,6 +140,7 @@
       submitButton.textContent = signup ? '가입하기' : '로그인';
       passwordInput.autocomplete = signup ? 'new-password' : 'current-password';
       confirmGroup.hidden = !signup;
+      forgotButton.hidden = signup;
       confirmInput.required = signup;
       tabs.forEach(tab => {
         const active = tab.dataset.authMode === mode;
@@ -175,6 +181,21 @@
     }));
     authModal.querySelector('.auth-close').addEventListener('click', () => closeModal(null));
     authModal.addEventListener('click', event => { if (event.target === authModal) closeModal(null); });
+    forgotButton.addEventListener('click', async () => {
+      if (busy) return;
+      const email = authModal.querySelector('#auth-email').value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setStatus('가입한 이메일을 위 칸에 적고 다시 눌러 주세요.', true); return; }
+      const db = getClient();
+      if (!db || !db.auth) { setStatus('로그인 기능을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', true); return; }
+      busy = true; forgotButton.disabled = true;
+      try {
+        const result = await db.auth.resetPasswordForEmail(email, { redirectTo: new URL('./', global.location.href).href.split('#')[0] });
+        if (result.error) throw result.error;
+        setStatus('가입된 이메일이면 비밀번호를 바꾸는 링크를 보냈어요. 이 기기에서 열어 주세요.', false);
+      } catch (error) {
+        setStatus(Number(error && error.status) === 429 ? '잠시 후 다시 시도해 주세요.' : '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+      } finally { busy = false; forgotButton.disabled = false; }
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       if (busy) return;
@@ -225,7 +246,8 @@
     return authModal;
   }
 
-  async function requireLogin() {
+  const LOGIN_INTRO = '사진을 올리려면 로그인이 필요해요. 사진 보기는 로그인 없이 할 수 있어요.';
+  async function requireLogin(intro) {
     const user = await getUser();
     if (user) return user;
     const modal = makeModal();
@@ -234,6 +256,7 @@
       pendingLogin = value => { previous(value); resolve(value); };
     });
     setStatus('', false);
+    modal.querySelector('.auth-intro').textContent = typeof intro === 'string' ? intro : LOGIN_INTRO;
     modal.classList.add('open');
     return new Promise(resolve => { pendingLogin = resolve; });
   }
@@ -280,6 +303,7 @@
     logout.hidden = !loggedIn;
     const myPhotos = document.getElementById('btn-open-my-photos');
     if (myPhotos) myPhotos.hidden = !loggedIn;
+    document.querySelectorAll('[data-login-only]').forEach(node => { node.hidden = !loggedIn; });
   }
 
   function setupHomeAuthStatus() {

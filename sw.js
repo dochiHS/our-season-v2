@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'our-season-v2-20';
+const CACHE = 'our-season-v2-21';
 const PRECACHE_FILES = [
   './',
   'index.html',
@@ -16,6 +16,15 @@ const PRECACHE_FILES = [
   'empty-state.css',
   'detail-v2.css',
   'screens-v2.css',
+  'safety.css',
+  'terms.html',
+  'privacy.html',
+  'account-delete.html',
+  'app-info.js',
+  'sheets.js',
+  'account.js',
+  'safety.js',
+  'saved.js',
   'icon-back.svg',
   'geo-calculator.js',
   'exif-gps-reader.js',

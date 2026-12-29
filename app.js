@@ -65,14 +65,15 @@
     const client = getSupabaseClient();
     if (!client) { setAppNotice('Supabase 설정을 확인해 주세요. supabase-config.js에 URL과 공개 키를 입력해야 합니다.', 'error'); return; }
     try {
-      const { data, error } = await client.from('season_photos').select('kind, spot_id, point_id, season, time_of_day, weather, weather_note, memo, nickname, photo_path, created_at, taken_at, heading, location_verified').eq('status', 'approved').order('created_at', { ascending: false });
+      const { data, error } = await client.from('season_photos').select('id, user_id, kind, spot_id, point_id, season, time_of_day, weather, weather_note, memo, nickname, photo_path, created_at, taken_at, heading, location_verified').eq('status', 'approved').order('created_at', { ascending: false });
       if (error) throw error;
       state.approvedPhotos = (data || []).flatMap(row => {
         const kind = typeof row.kind === 'string' ? row.kind.trim() : '';
         if (kind && kind !== 'spot') return [];
         if (!global.SpotData.TIME_OF_DAY.includes(row.time_of_day)) return [];
+        if (global.OurSafety && global.OurSafety.isHidden(row.id, row.user_id)) return [];
         const { data: publicData } = client.storage.from('season-photos').getPublicUrl(row.photo_path);
-        return [{ dataUrl: publicData.publicUrl, memo: row.memo || '', nickname: row.nickname || '', spotId: row.spot_id, pointId: row.point_id, season: row.season, timeOfDay: row.time_of_day, weather: row.weather, weatherNote: row.weather_note || '', takenAt: row.taken_at || '', uploadedAt: row.created_at || row.taken_at || '', heading: row.heading ?? null, locationVerified: row.location_verified !== false }];
+        return [{ id: row.id, userId: row.user_id, dataUrl: publicData.publicUrl, memo: row.memo || '', nickname: row.nickname || '', spotId: row.spot_id, pointId: row.point_id, season: row.season, timeOfDay: row.time_of_day, weather: row.weather, weatherNote: row.weather_note || '', takenAt: row.taken_at || '', uploadedAt: row.created_at || row.taken_at || '', heading: row.heading ?? null, locationVerified: row.location_verified !== false }];
       });
       refreshSpots(); renderTabs(); renderSummaryCard(); renderPointTabs(); renderMatrix(); notifySpotStateChange();
     } catch (error) { setAppNotice(`승인된 사진을 불러오지 못했습니다. ${error.message || ''}`.trim(), 'error'); }
@@ -367,7 +368,7 @@
     try { const takenAt = await global.ExifGpsReader.extractDateTimeOriginal(file); if (request !== metadataRequestId || !elements.photoFileInput || elements.photoFileInput.files[0] !== file) return; state.selectedTakenAt = takenAt || null; updateSeasonDisplay(state.selectedTakenAt); } catch (error) { if (request !== metadataRequestId) return; state.selectedTakenAt = null; updateSeasonDisplay(null); }
   }
   async function openUploadModal(forceLocationCheck) {
-    const user = await global.OurAuth.requireLogin();
+    const user = await global.OurAccount.requireUploader();
     if (!user) return false;
     const spot = getCurrentSpot(); if (!spot) return false;
     const point = getCurrentPoint(spot), radius = point && Number.isFinite(Number(point.radiusMeters)) ? Number(point.radiusMeters) : 500;
@@ -482,6 +483,7 @@
       const compressed = await global.ImageCompressor.compressImage(file), photoPath = `${spot.id}/${createRandomUuid()}.jpg`;
       let user = await global.OurAuth.getUser();
       if (!user) user = await global.OurAuth.requireLogin();
+      if (user && !await global.OurAccount.ensureTerms(user)) { setFeedback('status-error', '약관 동의가 필요해요.', '동의한 뒤 다시 등록해 주세요.'); return; }
       if (!user) { setFeedback('status-error', '로그인이 필요해요.', '로그인이 풀렸어요. 다시 로그인한 뒤 등록해 주세요.'); return; }
       const { error: uploadError } = await client.storage.from('season-photos').upload(photoPath, compressed.blob, { cacheControl: '3600', contentType: 'image/jpeg', upsert: false }); if (uploadError) throw uploadError;
       const { error: insertError } = await client.from('season_photos').insert({ spot_id: spot.id, point_id: validation.pointId, season, time_of_day: timeOfDay, weather, weather_note: weather === 'other' ? (weatherNote || null) : null, memo: memo || null, nickname, photo_path: photoPath, taken_at: capturedAt || new Date().toISOString(), heading: locationVerified && global.PhotoHeading ? global.PhotoHeading.headingOf(elements.uploadForm) : null, location_verified: locationVerified }); if (insertError) { if (!locationVerified) { clearUnverifiedBox(); setFeedback('status-error', '오늘은 위치 미확인 사진을 더 올릴 수 없어요.', '위치 미확인 사진은 하루 3장까지 올릴 수 있어요.'); return; } throw insertError; }

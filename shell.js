@@ -21,11 +21,11 @@
     },
     notice: {
       title: '공지사항',
-      html: '<ul class="info-notices"><li><span class="info-date">2026.10</span><b>새 화면을 시험하고 있어요</b><span>첫 화면, 아래 탭, 메뉴가 바뀌었습니다. 기능과 사진 규칙은 그대로입니다.</span></li><li><span class="info-date">상시</span><b>사진 공개 기준</b><span>명소 반경 안에서 찍은 사진만 올릴 수 있고, 관리자 확인 후 공개됩니다. 알아볼 수 있는 다른 사람 얼굴이 나온 사진은 공개하지 않아요.</span></li></ul>'
+      html: '<ul class="info-notices"><li><span class="info-date">상시</span><b>사진 공개 기준</b><span>명소 반경 안에서 찍은 사진만 올릴 수 있고, 관리자 확인 후 공개됩니다. 알아볼 수 있는 다른 사람 얼굴이 나온 사진은 공개하지 않아요.</span></li></ul>'
     },
     about: {
       title: '앱 정보',
-      html: '<p class="info-lead">그 자리, 그 계절</p><p>같은 자리에서 찍은 사계절 사진을 모아 보고, 직접 찍은 사진을 남기는 출사 앱입니다.</p><p class="info-credit">사진·관광정보 ⓒ한국관광공사 · 지도 © OpenStreetMap</p>'
+      html: '<p class="info-lead">그 자리, 그 계절</p><p>같은 자리에서 찍은 사계절 사진을 모아 보고, 직접 찍은 사진을 남기는 출사 앱입니다.</p><p class="info-credit">사진·관광정보 ⓒ한국관광공사 · 지도 © OpenStreetMap</p><p class="safety-links"><a href="terms.html">이용약관</a><a href="privacy.html">개인정보처리방침</a></p>'
     }
   };
 

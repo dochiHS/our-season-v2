@@ -34,10 +34,10 @@
     const db = client();
     if (!db) throw new Error('Supabase unavailable');
     const result = await db.from('season_photos')
-      .select('id, city, district, place_name, season, time_of_day, weather, weather_note, memo, nickname, photo_path, taken_at, created_at, approx_lat, approx_lng, heading')
+      .select('id, user_id, city, district, place_name, season, time_of_day, weather, weather_note, memo, nickname, photo_path, taken_at, created_at, approx_lat, approx_lng, heading')
       .eq('status', 'approved').eq('kind', 'free').order('created_at', { ascending: false });
     if (result.error) throw result.error;
-    return (result.data || []).filter(row => row && row.city).map(row => {
+    return (result.data || []).filter(row => row && row.city && !(global.OurSafety && global.OurSafety.isHidden(row.id, row.user_id))).map(row => {
       const url = db.storage.from('season-photos').getPublicUrl(row.photo_path).data;
       return { ...row, photoUrl: url && url.publicUrl || '' };
     });
@@ -52,6 +52,9 @@
   async function refresh() {
     await ensureRecords(true);
     if (screen && !screen.hidden) renderFiltersAndRecords();
+    // 사진 장소 화면에서 신고·차단했다면 목록으로 돌아간다.
+    const place = /^#\/local\/place\/([^/?]+)/.exec(global.location.hash);
+    if (place && placeScreen && !placeScreen.hidden && !(records || []).some(row => String(row.id) === decodeURIComponent(place[1]))) returnToList();
   }
 
   function key(record) { return `${record.city || ''}|${record.district || ''}`; }
@@ -178,6 +181,7 @@
       const heading = headingLabel(row);
       body.append(name, cityRow, tagList, memo, byline);
       if (heading) { const headingLine = document.createElement('p'); headingLine.className = 'free-record-heading'; headingLine.textContent = heading; body.appendChild(headingLine); }
+      if (global.OurSafety) body.appendChild(global.OurSafety.menuButton({ id: row.id, userId: row.user_id, nickname: row.nickname }));
       card.appendChild(body); list.appendChild(card);
     });
   }
@@ -224,6 +228,7 @@
     const heading = headingLabel(row);
     if (heading) { const headingLine = document.createElement('p'); headingLine.className = 'free-record-heading'; headingLine.textContent = heading; details.appendChild(headingLine); }
     if (row.memo) { const memo = document.createElement('p'); memo.className = 'free-record-memo'; memo.textContent = row.memo; details.appendChild(memo); }
+    if (global.OurSafety) details.appendChild(global.OurSafety.menuButton({ id: row.id, userId: row.user_id, nickname: row.nickname }));
     content.appendChild(details);
     const map = document.createElement('div'); map.id = 'free-place-map'; map.className = 'free-place-map'; map.setAttribute('role', 'application'); map.setAttribute('aria-label', '대략적인 사진 촬영 위치 지도'); content.appendChild(map);
     const note = document.createElement('p'); note.className = 'free-place-map-note'; note.textContent = '대략적인 위치예요 (약 100m 범위)'; content.appendChild(note);

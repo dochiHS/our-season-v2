@@ -248,6 +248,7 @@
       const photoPath = `free/${city}/${createRandomUuid()}.jpg`;
       let user = await global.OurAuth.getUser();
       if (!user) user = await global.OurAuth.requireLogin();
+      if (user && !await global.OurAccount.ensureTerms(user)) { showFeedback('status-error', '약관 동의가 필요해요.', '동의한 뒤 다시 등록해 주세요.'); return; }
       if (!user) {
         showFeedback('status-error', '로그인이 필요해요.', '로그인이 풀렸어요. 다시 로그인한 뒤 등록해 주세요.');
         return;
@@ -404,7 +405,7 @@
   }
 
   async function open() {
-    const user = global.OurAuth ? await global.OurAuth.requireLogin() : null;
+    const user = await global.OurAccount.requireUploader();
     if (!user) return false;
     if (!modal) createModal();
     if (isSubmitting) return false;

@@ -34,7 +34,7 @@ body { background: var(--bg-primary); color: var(--text-primary); font-family: v
 .admin-header h1 { font-size: 18px; }
 
 /* 대기·승인됨 탭과 도구 줄 */
-.admin-queue-tabs { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 18px 0 0; padding: 4px; border: 0; border-radius: 999px; background: var(--bg-subtle); }
+.admin-queue-tabs { display: inline-grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 18px 0 0; padding: 4px; border: 0; border-radius: 999px; background: var(--bg-subtle); }
 .admin-queue-tab { min-height: 38px; min-width: 96px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--text-secondary); font-size: 13px; font-weight: 700; box-shadow: none; }
 .admin-queue-tab.is-active { background: var(--bg-surface); color: var(--text-primary); font-weight: 850; box-shadow: 0 1px 4px rgb(48 36 23 / 10%); }
 .queue-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0 12px; padding: 0; border: 0; background: none; }

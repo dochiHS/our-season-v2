@@ -1,0 +1,39 @@
+/* 신고·차단·약관·탈퇴·보관함. 색은 design.css의 변수만 쓴다. */
+.safety-sheet { z-index: 130; align-items: flex-end; justify-content: center; }
+.safety-sheet .modal-sheet { position: relative; border-radius: 24px 24px 0 0; }
+.safety-sheet-body { display: grid; gap: 14px; padding-top: 14px; color: var(--text-secondary); font-size: 14px; line-height: 1.7; }
+.safety-sheet-body p { margin: 0; }
+.safety-list { margin: 0; padding-left: 20px; list-style: disc; }
+.safety-links { display: flex; gap: 16px; }
+.safety-links a { color: var(--color-primary-dark); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.safety-reasons { display: grid; }
+.safety-check { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--text-primary); cursor: pointer; }
+.safety-check input { flex: 0 0 20px; width: 20px; height: 20px; margin: 0; accent-color: var(--color-primary-dark); }
+.safety-detail { width: 100%; padding: 10px 12px; border: 1px solid var(--bg-border); border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); font: inherit; resize: vertical; }
+.safety-status { color: var(--color-danger); font-size: 13px; }
+.safety-status:empty { display: none; }
+.safety-wide { width: 100%; }
+.safety-wide:disabled { opacity: .5; }
+.safety-danger { min-height: 46px; border: 0; border-radius: 999px; background: var(--color-danger); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.safety-option { min-height: 48px; padding: 0 4px; border: 0; border-bottom: 1px solid var(--bg-border); background: transparent; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.safety-block-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.safety-report-button { min-height: 44px; padding: 0 2px; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-forgot { justify-self: center; min-height: 44px; border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.auth-forgot[hidden] { display: none; }
+.detail-save-button { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--text-primary); cursor: pointer; }
+.detail-save-button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.detail-save-button[aria-pressed="true"] { color: var(--color-primary-dark); }
+.detail-save-button[aria-pressed="true"] svg { fill: currentColor; }
+.saved-spot-place { display: block; color: var(--text-secondary); font-size: 12px; }
+.saved-screen .spot-list { padding-top: 16px; }
+
+/* 약관·개인정보·탈퇴 안내 문서 */
+.legal { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; color: var(--text-primary); font-size: 15px; line-height: 1.8; }
+.legal h1 { margin: 12px 0 4px; font-size: 24px; line-height: 1.4; }
+.legal h2 { margin: 32px 0 8px; font-size: 17px; }
+.legal ul, .legal ol { margin: 8px 0; padding-left: 22px; list-style: revert; }
+.legal a { color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 3px; }
+.legal .legal-date { color: var(--text-muted); font-size: 13px; }
+.legal .safety-danger { width: 100%; margin-top: 16px; }
+.legal table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.legal th, .legal td { padding: 10px 8px; border-bottom: 1px solid var(--bg-border); text-align: left; vertical-align: top; }
