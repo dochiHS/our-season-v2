@@ -37,3 +37,5 @@
 .legal .safety-danger { width: 100%; margin-top: 16px; }
 .legal table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .legal th, .legal td { padding: 10px 8px; border-bottom: 1px solid var(--bg-border); text-align: left; vertical-align: top; }
+.saved-screen .spot-list-thumbnail { width: 100%; height: auto; aspect-ratio: 1; }
+.saved-screen .spot-list-card { grid-template-columns: 1fr; }
