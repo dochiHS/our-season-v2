@@ -278,7 +278,7 @@
         status: 'pending',
         heading: global.PhotoHeading ? global.PhotoHeading.headingOf(form) : null
       });
-      if (insertError) throw insertError;
+      if (insertError) throw /nickname_taken/.test(insertError.message) ? new Error(`${global.OurAuth.NICKNAME_TAKEN} 내 정보에서 바꿀 수 있어요.`) : insertError;
 
       resetForm();
       showFeedback('status-passed', '등록됐어요. 운영자 승인 후 공개됩니다.', '');

@@ -311,6 +311,7 @@
       if (!db || !db.auth) { setStatus('로그인 기능을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', true); return; }
       busy = true; submitButton.disabled = true; setStatus('', false);
       try {
+        if (mode === 'signup' && await nicknameTaken(db, nickname)) { setStatus(NICKNAME_TAKEN, true); return; }
         const result = mode === 'signup'
           ? await db.auth.signUp({ email, password, options: { data: { nickname } } })
           : await db.auth.signInWithPassword({ email, password });
@@ -368,11 +369,19 @@
     return value ? Array.from(value.trim()).slice(0, 20).join('') : '';
   }
 
+  const NICKNAME_TAKEN = '다른 사람이 쓰고 있는 닉네임이에요. 다른 닉네임을 정해 주세요.';
+  // 확인하지 못했을 때는 막지 않는다. 겹치는 닉네임은 서버가 저장할 때 한 번 더 막는다.
+  async function nicknameTaken(db, nickname) {
+    const { data, error } = await db.rpc('nickname_available', { value: nickname });
+    return !error && data === false;
+  }
+
   async function setNickname(nickname) {
     const value = String(nickname || '').trim();
     if (Array.from(value).length < 1 || Array.from(value).length > 20) throw new Error('닉네임을 1~20자로 입력해 주세요.');
     const db = getClient();
     if (!db || !db.auth) throw new Error('로그인 기능을 불러오지 못했어요.');
+    if (await nicknameTaken(db, value)) throw new Error(NICKNAME_TAKEN);
     const result = await db.auth.updateUser({ data: { nickname: value } });
     if (result.error) throw result.error;
     const user = result.data && result.data.user;
@@ -387,7 +396,7 @@
     if (result.error) throw result.error;
   }
 
-  global.OurAuth = Object.freeze({ getClient, getUser, requireLogin, signOut, getNickname, setNickname });
+  global.OurAuth = Object.freeze({ getClient, getUser, requireLogin, signOut, getNickname, setNickname, NICKNAME_TAKEN });
 
   function renderHomeAuthStatus(user) {
     const container = document.getElementById('home-auth-status');

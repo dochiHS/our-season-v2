@@ -12,7 +12,7 @@
   routePanel.innerHTML = '<button type="button" class="naver-route-walk-button">걸어서 가는 길 · 네이버 지도</button>';
   mapSection.insertAdjacentElement('afterend', routePanel);
 
-  const APP_NAME = 'https://dochihs.github.io/our-season/';
+  const APP_NAME = 'https://our-season.com/';
   const PLAY_STORE = 'https://play.google.com/store/apps/details?id=com.nhn.android.nmap';
   const APP_STORE = 'https://apps.apple.com/app/id311867728';
   const MAX_DISTANCE_METERS = 2000;
