@@ -2,8 +2,8 @@
 (function (global) {
   'use strict';
   global.APP_INFO = Object.freeze({
-    OPERATOR_NAME: '',   // 운영자 이름 (개인정보 보호책임자로도 표시)
-    CONTACT_EMAIL: '',   // 공개해도 되는 문의용 이메일
+    OPERATOR_NAME: '강혜성',  // 운영자 이름 (개인정보 보호책임자로도 표시)
+    CONTACT_EMAIL: 'tpfkvlahs12@naver.com',  // 공개해도 되는 문의용 이메일
     TERMS_VERSION: '2026-12-29'   // 약관이나 처리방침이 크게 바뀌면 날짜를 바꾸세요. 다시 동의를 받습니다.
   });
   function fill() {

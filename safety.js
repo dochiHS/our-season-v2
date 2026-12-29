@@ -167,6 +167,12 @@
     const user = event.detail && event.detail.user || null;
     global.setTimeout(() => syncUser(user), 0);   // 인증 콜백 안에서 바로 서버를 부르면 멈출 수 있어 한 박자 늦춘다
   });
+  // 첫 로그인 신호는 이 파일이 준비되기 전에 지나갈 수 있어 한 번 직접 확인한다.
+  // 서버에 묻는 getUser 대신 기기에 저장된 세션을 본다. 연결이 끊겼을 때 로그아웃으로 착각해 숨김 목록을 지우지 않기 위해서다.
+  const initialClient = db();
+  if (initialClient) initialClient.auth.getSession().then(({ data, error }) => {
+    if (!error && loadedFor === undefined) syncUser(data && data.session && data.session.user || null);
+  }).catch(() => {});
   document.addEventListener('click', event => {
     const target = event.target instanceof Element && event.target.closest('[data-open-blocks]');
     if (target) { event.preventDefault(); openBlockList(); }

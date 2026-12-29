@@ -115,6 +115,15 @@
           <button class="btn-submit-upload auth-submit" type="submit">로그인</button>
           <button class="auth-forgot" type="button">비밀번호를 잊었어요</button>
         </form>
+        <form class="auth-form auth-code-form" novalidate>
+          <p class="auth-code-guide"><b class="auth-code-email"></b> <span class="auth-code-sent"></span> 휴대폰에서 메일을 봐도 되니, 번호를 여기에 적어 주세요.</p>
+          <label class="auth-field-label" for="auth-code">인증번호</label>
+          <input class="auth-input auth-code-input" id="auth-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="메일에 적힌 숫자">
+          <p class="auth-status auth-code-status" role="status" aria-live="polite" hidden></p>
+          <button class="btn-submit-upload auth-submit auth-code-submit" type="submit">확인하고 로그인</button>
+          <button class="auth-forgot auth-code-resend" type="button">인증번호 다시 받기</button>
+          <button class="auth-forgot auth-code-back" type="button">다른 이메일로 하기</button>
+        </form>
         <div class="auth-social" aria-label="간편 로그인" hidden>
           <p class="auth-social-label"><span>또는 간편하게</span></p>
           <button class="auth-social-button auth-social-kakao" type="button" data-oauth="kakao" hidden>카카오로 시작하기</button>
@@ -132,6 +141,92 @@
     const submitButton = authModal.querySelector('.auth-submit');
     const forgotButton = authModal.querySelector('.auth-forgot');
     let mode = 'login';
+
+    // 가입 확인: 메일의 링크 대신 인증번호를 이 창에 넣는다. 메일을 다른 기기에서 열어도 가입하던 기기에서 로그인된다.
+    const sheet = authModal.querySelector('.auth-sheet');
+    const codeForm = authModal.querySelector('.auth-code-form');
+    const codeInput = authModal.querySelector('#auth-code');
+    const formStatus = statusNode;
+    let codeEmail = '', codePassword = '', recovering = false;
+
+    // password가 없으면 비밀번호 찾기: 번호가 맞으면 'passwordrecovery' 신호로 account.js가 새 비밀번호 창을 연다.
+    function showCodeStep(email, password) {
+      codeEmail = email; codePassword = password || ''; recovering = !password;
+      codeInput.value = '';
+      codeForm.querySelector('.auth-code-email').textContent = email;
+      codeForm.querySelector('.auth-code-sent').textContent = recovering ? '계정이 있으면 메일로 인증번호를 보냈어요.' : '메일로 인증번호를 보냈어요.';
+      codeForm.querySelector('.auth-code-submit').textContent = recovering ? '확인하고 비밀번호 바꾸기' : '확인하고 로그인';
+      codeForm.querySelector('.auth-code-back').textContent = recovering ? '로그인으로 돌아가기' : '다른 이메일로 하기';
+      authModal.querySelector('#auth-title').textContent = recovering ? '비밀번호 찾기' : '이메일 확인';
+      sheet.classList.add('is-code');
+      statusNode = codeForm.querySelector('.auth-code-status');
+      setStatus('', false);
+      codeInput.focus();
+    }
+    function leaveCodeStep(nextMode) {
+      sheet.classList.remove('is-code');
+      statusNode = formStatus;
+      codePassword = '';
+      setMode(nextMode);
+    }
+    // 다른 기기에서 이미 확인을 끝냈으면 번호 없이 바로 로그인한다. 'in' | 'waiting'(아직 확인 전) | 'unknown'
+    async function loginIfConfirmed() {
+      if (recovering) return 'unknown';
+      try {
+        const result = await getClient().auth.signInWithPassword({ email: codeEmail, password: codePassword });
+        if (result.error) return /email not confirmed/i.test(String(result.error.message)) ? 'waiting' : 'unknown';
+        if (!result.data || !result.data.user) return 'unknown';
+        leaveCodeStep('login');
+        closeModal(result.data.user);
+        return 'in';
+      } catch (error) { return 'unknown'; }
+    }
+    // 서버는 이미 확인된 이메일에는 메일을 보내지 않고도 성공이라고 답한다. 그래서 로그인되는지 먼저 본다.
+    async function sendCode(knownWaiting) {
+      const state = knownWaiting ? 'waiting' : await loginIfConfirmed();
+      if (state === 'in') return;
+      try {
+        const auth = getClient().auth;
+        const result = recovering ? await auth.resetPasswordForEmail(codeEmail) : await auth.resend({ type: 'signup', email: codeEmail });
+        if (result.error) throw result.error;
+        setStatus(recovering
+          ? '인증번호를 다시 요청했어요. 메일이 안 오면 가입한 이메일이 맞는지, 스팸함에 있는지 확인해 주세요.'
+          : state === 'waiting'
+          ? '인증번호를 새로 보냈어요. 가장 최근에 온 메일의 번호를 적어 주세요. 안 보이면 스팸함도 확인해 주세요.'
+          : '인증번호를 요청했어요. 메일이 안 오면 이미 가입된 이메일일 수 있으니, 아래 ‘다른 이메일로 하기’를 누르고 로그인해 보세요.', false);
+      } catch (error) {
+        setStatus(Number(error && error.status) === 429 ? '방금 보냈어요. 1분쯤 뒤에 다시 눌러 주세요.' : '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+      }
+    }
+    codeForm.querySelector('.auth-code-back').addEventListener('click', () => { if (!busy) leaveCodeStep(recovering ? 'login' : 'signup'); });
+    codeForm.querySelector('.auth-code-resend').addEventListener('click', async event => {
+      if (busy) return;
+      const button = event.currentTarget;
+      busy = true; button.disabled = true;
+      await sendCode();
+      busy = false; button.disabled = false;
+    });
+    codeForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (busy) return;
+      const token = codeInput.value.replace(/\D/g, '');
+      if (token.length < 6) { setStatus('메일에 적힌 인증번호를 모두 적어 주세요.', true); return; }
+      const button = codeForm.querySelector('.auth-code-submit');
+      busy = true; button.disabled = true; setStatus('', false);
+      try {
+        const result = await getClient().auth.verifyOtp({ email: codeEmail, token, type: recovering ? 'recovery' : 'email' });
+        if (result.error) throw result.error;
+        if (!result.data || !result.data.user) throw new Error('no user');
+        leaveCodeStep('login');
+        closeModal(recovering ? null : result.data.user);   // 비밀번호를 바꾸는 중에는 하던 일(사진 올리기 등)을 이어 열지 않는다
+      } catch (error) {
+        const status = Number(error && error.status);
+        if (status === 403 && await loginIfConfirmed() === 'in') return;
+        setStatus(status === 429 ? '잠시 후 다시 시도해 주세요.'
+          : status === 403 ? '번호가 맞지 않거나 시간이 지났어요. 가장 최근 메일의 번호인지 확인해 주세요.'
+            : '확인하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
+      } finally { busy = false; button.disabled = false; }
+    });
 
     function setMode(nextMode) {
       mode = nextMode;
@@ -189,9 +284,9 @@
       if (!db || !db.auth) { setStatus('로그인 기능을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', true); return; }
       busy = true; forgotButton.disabled = true;
       try {
-        const result = await db.auth.resetPasswordForEmail(email, { redirectTo: new URL('./', global.location.href).href.split('#')[0] });
+        const result = await db.auth.resetPasswordForEmail(email);
         if (result.error) throw result.error;
-        setStatus('가입된 이메일이면 비밀번호를 바꾸는 링크를 보냈어요. 이 기기에서 열어 주세요.', false);
+        showCodeStep(email);
       } catch (error) {
         setStatus(Number(error && error.status) === 429 ? '잠시 후 다시 시도해 주세요.' : '메일을 보내지 못했어요. 잠시 후 다시 시도해 주세요.', true);
       } finally { busy = false; forgotButton.disabled = false; }
@@ -221,7 +316,10 @@
           : await db.auth.signInWithPassword({ email, password });
         if (result.error) throw result.error;
         if (mode === 'signup' && !(result.data && result.data.session)) {
-          setStatus('메일함에서 확인 링크를 눌러 주세요', false);
+          // 이미 가입된 이메일이면 서버가 오류 대신 빈 identities를 돌려주고 메일은 보내지 않는다.
+          const identities = result.data && result.data.user && result.data.user.identities;
+          if (Array.isArray(identities) && !identities.length) throw new Error('User already registered');
+          showCodeStep(email, password);
           return;
         }
         const user = result.data && (result.data.user || result.data.session && result.data.session.user);
@@ -233,6 +331,9 @@
           setStatus('잠시 후 다시 시도해 주세요.', true);
         } else if (/invalid login credentials/i.test(message)) {
           setStatus('이메일이나 비밀번호가 맞지 않아요.', true);
+        } else if (/email not confirmed/i.test(message)) {
+          showCodeStep(email, password);   // 가입만 하고 확인을 못 끝낸 경우: 번호를 새로 보내 이어서 끝낸다
+          await sendCode(true);
         } else if (/user already registered/i.test(message)) {
           setStatus('이미 가입된 이메일이에요. 로그인 탭에서 들어와 주세요.', true);
         } else {

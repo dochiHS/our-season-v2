@@ -89,7 +89,7 @@
           setBusy(false); close(true);
         } catch (error) {
           setBusy(false); submit.disabled = false;
-          status.textContent = /different from the old/i.test(String(error && error.message)) ? '전에 쓰던 비밀번호와 다르게 정해 주세요.' : '바꾸지 못했어요. 메일의 링크를 다시 눌러 주세요.';
+          status.textContent = /different from the old/i.test(String(error && error.message)) ? '전에 쓰던 비밀번호와 다르게 정해 주세요.' : '바꾸지 못했어요. 잠시 후 다시 해 보고, 계속 안 되면 비밀번호 찾기를 처음부터 다시 해 주세요.';
         }
       });
       body.appendChild(form);

@@ -14,6 +14,13 @@
 .auth-status:not(.is-error) { border-color: rgba(63,118,85,.3); background: var(--color-success-bg); color: var(--color-success); }
 .auth-status[hidden] { display: none; }
 .auth-submit { margin-top: 12px; }
+/* 가입 확인 단계: 인증번호 칸만 보여 준다 */
+.auth-form.auth-code-form { display: none; }
+.auth-sheet.is-code > .auth-code-form { display: grid; }
+.auth-sheet.is-code > :is(.auth-intro, .auth-tabs, .auth-social, .auth-form:not(.auth-code-form)) { display: none; }
+.auth-code-guide { margin: 0; color: var(--text-secondary); font-size: 13px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+.auth-code-input { font-size: 20px; letter-spacing: .2em; text-align: center; }
+.auth-code-input::placeholder { font-size: 14px; letter-spacing: 0; }
 .home-auth-status { margin: 14px auto 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4; text-align: center; }
 .home-auth-status[hidden] { display: none; }
 .home-auth-sign-out { padding: 0; border: 0; background: transparent; color: var(--color-primary-dark); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
