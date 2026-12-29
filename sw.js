@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'our-season-v2-21';
+const CACHE = 'our-season-v2-22';
 const PRECACHE_FILES = [
   './',
   'index.html',
