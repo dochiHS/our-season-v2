@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.ourseason.app",
+      "sha256_cert_fingerprints": [
+        "4E:96:AB:75:4B:E8:F1:D8:8D:DA:52:2B:36:CC:C3:19:21:D8:94:25:04:6A:63:0B:47:3B:B3:68:3E:34:5E:9E"
+      ]
+    }
+  }
+]
